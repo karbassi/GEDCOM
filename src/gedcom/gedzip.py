@@ -78,7 +78,8 @@ def dump_gedzip(
 
     Local ``FILE`` payloads are packaged and rewritten to their archive-relative
     member paths; URL payloads are left as-is. A referenced local file that does
-    not exist raises :class:`GedzipError`.
+    not exist raises :class:`GedzipError`. ``strict`` works as in
+    :func:`~gedcom.writer.dumps`.
     """
     for message in validate(document, strict=strict):
         warnings.warn(message, stacklevel=2)

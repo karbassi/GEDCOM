@@ -20,7 +20,7 @@ gedcom build tree.yaml -o tree.gdz    # or a GEDZIP package (.gdz)
 gedcom build tree.yaml             # no -o: print GEDCOM to stdout
 ```
 
-`python -m gedcom` is equivalent to the `gedcom` command. Run `gedcom help` (or `gedcom help <command>`) for usage. Exit codes: `0` success, `1` validation failure, `2` usage/input error. `build` is strict by default; `--lenient` downgrades document-level rule violations to warnings and emits anyway.
+`python -m gedcom` is equivalent to the `gedcom` command. Run `gedcom help` (or `gedcom help <command>`) for usage. Exit codes: `0` success, `1` validation failure, `2` usage/input error. `build` is strict by default; `--lenient` downgrades document-level rule violations to warnings and emits anyway, except when a record's id is a duplicate or cannot be written (it is empty, `VOID`, or contains `@` or whitespace).
 
 ### Driving it from an AI agent
 

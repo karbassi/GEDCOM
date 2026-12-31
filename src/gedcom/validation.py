@@ -13,6 +13,7 @@ Later slices extend :func:`_issues` with their own rules.
 
 from __future__ import annotations
 
+from collections import Counter
 from collections.abc import Iterator
 from dataclasses import dataclass
 
@@ -50,11 +51,14 @@ def _issues(document: Document) -> Iterator[Issue]:
         yield Issue("HEAD.SUBM points to a Submitter not added to the Document")
 
     seen_overrides: set[str] = set()
+    position: Counter[str] = Counter()
     for record in document.records:
+        kind = type(record).__name__
+        position[kind] += 1
         if record.xref_id is not None:
             error = xref_id_error(record.xref_id)
             if error is not None:
-                yield Issue(error)
+                yield Issue(f"{kind} record {position[kind]}: {error}")
             key = f"@{record.xref_id}@"
             if key in seen_overrides:
                 yield Issue(f"duplicate cross-reference id {key}")
@@ -102,7 +106,9 @@ def _issues(document: Document) -> Iterator[Issue]:
 def _structure_issues(document: Document) -> Iterator[Issue]:
     """Check the emitted structure tree against the spec cardinality + payload rules."""
     try:
-        lines = list(serialize_document(document, build_xref_table(document)))
+        # Minted ids, so a bad or duplicate pinned id does not hide these checks.
+        table = build_xref_table(document, pinned=False)
+        lines = list(serialize_document(document, table))
     except XrefError:
         return  # reference rules above already report the underlying problem
     rules = load_rules()

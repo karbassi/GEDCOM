@@ -51,12 +51,14 @@ _ENUMS: tuple[tuple[str, type[StrEnum]], ...] = (
     ("ordinance_status", OrdinanceStatus),
 )
 
+_HANDLE = "handle other records link to (string: A-Z, 0-9, _ only; not VOID)"
+
 # Curated field reference per section / shared block. Concise on purpose: the
 # agent gets the shape, the enums give exact vocab, and `validate` closes the
 # loop. Reference fields name a handle; list fields take one item or a list.
 _FIELDS: dict[str, Any] = {
     "individuals": {
-        "xref": "handle other records link to (string: A-Z, 0-9, _ only; not VOID)",
+        "xref": _HANDLE,
         "name | names": "name string 'Given /Surname/', or a name block / list of them",
         "sex": "enum: sex",
         "restrictions": "list of enum: restriction",
@@ -74,7 +76,7 @@ _FIELDS: dict[str, Any] = {
         "change_date | creation_date": "{date (exact), time, notes}",
     },
     "families": {
-        "xref": "handle",
+        "xref": _HANDLE,
         "husband | wife": "individual ref (FAMS is derived, never set it)",
         "children": "list of individual refs or child blocks {individual, pedigree, status, *_phrase}; FAMC is derived",
         "events | attributes | non_events": "as individuals; family events accept husband_age/wife_age",
@@ -82,7 +84,7 @@ _FIELDS: dict[str, Any] = {
         "submitters | notes | sources | media | identifiers": "as individuals",
     },
     "sources": {
-        "xref": "handle",
+        "xref": _HANDLE,
         "author | title | abbreviation | publication | text": "text fields",
         "text_mime | text_language": "for the text field",
         "data": "{events: [{events: [tags], date (period), place}], agency, notes}",
@@ -90,26 +92,26 @@ _FIELDS: dict[str, Any] = {
         "notes | media | identifiers": "as individuals",
     },
     "repositories": {
-        "xref": "handle",
+        "xref": _HANDLE,
         "name": "required",
         "address": "address string or block (see _shared.address)",
         "phones | emails | faxes | web_pages": "list of strings",
         "notes | identifiers": "as individuals",
     },
     "multimedia": {
-        "xref": "handle",
+        "xref": _HANDLE,
         "files": "list of {path, form (media type), medium (enum), title, translations: [{path, form}]}",
         "restrictions | notes | sources | identifiers": "as individuals",
     },
     "shared_notes": {
-        "xref": "handle",
+        "xref": _HANDLE,
         "text": "required note text",
         "mime | language": "optional",
         "translations": "list of {text, mime, language}",
         "sources | identifiers": "as individuals",
     },
     "submitters": {
-        "xref": "handle",
+        "xref": _HANDLE,
         "name": "required",
         "address | phones | emails | faxes | web_pages | media | notes | identifiers": "as repositories",
     },
@@ -153,8 +155,8 @@ GEDCOM text by hand. Input is a YAML or JSON *authoring document*.
 
 ## Rules
 
-- Records link by handle (their `xref`: A-Z, 0-9, _ only); references are order-independent;
-  `I1` and `@I1@` are equivalent.
+- Records link by handle (their `xref`: A-Z, 0-9, _ only; not VOID); references are
+  order-independent; `I1` and `@I1@` are equivalent.
 - A surname goes between slashes: `John /Smith/`.
 - `FAMS`/`FAMC` back-pointers are DERIVED from `families` — never set them.
 - Dates use GEDCOM forms (`1 JAN 1900`, `ABT 1850`, `BET a AND b`, `FROM a TO b`);
@@ -289,7 +291,7 @@ def _defs() -> dict[str, Any]:
         required=["tag"],
     )
     return {
-        "handle": {"type": "string"},
+        "handle": {"type": "string", "pattern": "^@?(?!VOID@?$)[A-Z0-9_]+@?$"},
         "name": {"anyOf": [{"type": "string"}, name_block]},
         "place": {
             "anyOf": [

@@ -21,7 +21,9 @@ def dumps(document: Document, *, eol: str = "\n", strict: bool = True) -> str:
 
     In strict mode (default) a document-level rule violation raises
     :class:`~gedcom.validation.ValidationError`. In lenient mode each issue
-    is emitted as a warning and best-effort output is produced anyway.
+    is emitted as a warning and best-effort output is produced anyway, unless
+    a record's id is a duplicate or cannot be written as one ``@…@`` token, or a
+    reference has no target; those raise :class:`~gedcom.xref.XrefError`.
     """
     for message in validate(document, strict=strict):
         warnings.warn(message, stacklevel=2)

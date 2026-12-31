@@ -18,6 +18,9 @@ import warnings
 from pathlib import Path
 
 from .. import __version__
+from ..gedzip import GedzipError, dump_gedzip
+from ..lines import BannedCharacterError
+from ..model import Document
 from ..validation import ValidationError, validate
 from ..writer import dump, dumps
 from ..xref import XrefError
@@ -30,6 +33,9 @@ from .schema import GUIDE, json_schema_text, schema_json, schema_text
 _EXIT_OK = 0
 _EXIT_VALIDATION = 1
 _EXIT_INPUT = 2
+
+# A document the writer refuses.
+_WRITE_ERRORS = (ValidationError, XrefError, BannedCharacterError, GedzipError)
 
 
 def main(argv: list[str] | None = None) -> int:
@@ -46,9 +52,9 @@ def main(argv: list[str] | None = None) -> int:
     except LoadError as error:
         _emit_error(use_json, error.raw, path=error.path.lstrip("."))
         return _EXIT_INPUT
-    except (ValidationError, XrefError) as error:
-        _emit_error(use_json, str(error))
-        return _EXIT_VALIDATION
+    except OSError as error:
+        _emit_error(use_json, f"cannot access {error.filename}: {error.strerror}")
+        return _EXIT_INPUT
 
 
 def _build_parser() -> argparse.ArgumentParser:
@@ -126,21 +132,31 @@ def _build_parser() -> argparse.ArgumentParser:
 
 def _cmd_build(args: argparse.Namespace) -> int:
     document = build_document(read_document(args.input))
+    caught: list[str] = []
+    try:
+        return _write_output(args, document, caught)
+    except _WRITE_ERRORS as error:
+        if not args.json:
+            _print_warnings(caught)
+        _emit_error(args.json, str(error), warnings=caught)
+        return _EXIT_VALIDATION
+
+
+def _write_output(args: argparse.Namespace, document: Document, caught: list[str]) -> int:
+    """Write the document; ``caught`` gets the warnings, also when this raises."""
     strict = not args.lenient
     destination = args.output
     if args.json and destination in (None, "-"):
         raise LoadError("with --json, write the GEDCOM to a file with -o (stdout carries the JSON)")
     if destination in (None, "-"):
-        with _CapturedWarnings() as caught:
+        with _CapturedWarnings(caught):
             text = dumps(document, strict=strict)
         sys.stdout.write(text)
         _print_warnings(caught)
         return _EXIT_OK
     suffix = Path(destination).suffix.lower()
-    with _CapturedWarnings() as caught:
+    with _CapturedWarnings(caught):
         if suffix == ".gdz":
-            from ..gedzip import dump_gedzip
-
             dump_gedzip(document, destination, strict=strict)
             kind = "gedzip"
         elif suffix == ".ged":
@@ -216,29 +232,33 @@ def _cmd_help(args: argparse.Namespace) -> int:
     return _EXIT_OK
 
 
-def _emit_error(use_json: bool, message: str, *, path: str = "") -> None:
+def _emit_error(
+    use_json: bool, message: str, *, path: str = "", warnings: list[str] | None = None
+) -> None:
     if use_json:
         error: dict[str, str] = {"message": message}
         if path:
             error["path"] = path
-        print(json.dumps({"ok": False, "error": error}))
+        result: dict[str, object] = {"ok": False, "error": error}
+        if warnings:
+            result["warnings"] = warnings
+        print(json.dumps(result))
     else:
         location = f"{path}: " if path else ""
         print(f"error: {location}{message}", file=sys.stderr)
 
 
 class _CapturedWarnings:
-    """Context manager yielding a list of warning messages raised in the block."""
+    """Context manager appending the warning messages raised in the block to a list."""
 
-    def __init__(self) -> None:
-        self._messages: list[str] = []
+    def __init__(self, messages: list[str]) -> None:
+        self._messages = messages
         self._catcher = warnings.catch_warnings(record=True)
         self._records: list[warnings.WarningMessage] | None = None
 
-    def __enter__(self) -> list[str]:
+    def __enter__(self) -> None:
         self._records = self._catcher.__enter__()
         warnings.simplefilter("always")
-        return self._messages
 
     def __exit__(self, *exc: object) -> None:
         for record in self._records or []:
