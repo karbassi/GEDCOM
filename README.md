@@ -38,7 +38,7 @@ With `--json`, errors are structured too — `{"ok": false, "error": {"path": "i
 
 ### Authoring dialect
 
-The document is a mapping of top-level **record sections**, each a list of records. Records link to one another by **handle** — the record's `xref` — and references are order-independent (a family may name a child defined later in the file); a surrounding `@…@` is tolerated.
+The document is a mapping of top-level **record sections**, each a list of records. Records link to one another by **handle** — the record's `xref` — and references are order-independent (a family may name a child defined later in the file); a surrounding `@…@` is tolerated. A handle may use only `A-Z`, `0-9` and `_`, and may not be `VOID` (the GEDCOM 7 cross-reference rule).
 
 ```yaml
 header:

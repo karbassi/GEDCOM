@@ -17,4 +17,8 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 - GEDZIP (`.gdz`) packaging.
 - `gedcom` command-line tool that builds `.ged`/`.gdz` files from a YAML/JSON authoring document, with agent-friendly `guide`, `schema`, and `--json` surfaces.
 
+### Fixed
+
+- `gedcom validate` and the writer now reject record cross-reference ids outside `[A-Z0-9_]+` (for example lowercase `F6a`) and the reserved `VOID`, as GEDCOM 7 requires. The writer refuses in lenient mode too.
+
 [Unreleased]: https://github.com/karbassi/GEDCOM/commits/main

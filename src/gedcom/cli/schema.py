@@ -56,7 +56,7 @@ _ENUMS: tuple[tuple[str, type[StrEnum]], ...] = (
 # loop. Reference fields name a handle; list fields take one item or a list.
 _FIELDS: dict[str, Any] = {
     "individuals": {
-        "xref": "handle other records link to (string)",
+        "xref": "handle other records link to (string: A-Z, 0-9, _ only; not VOID)",
         "name | names": "name string 'Given /Surname/', or a name block / list of them",
         "sex": "enum: sex",
         "restrictions": "list of enum: restriction",
@@ -153,7 +153,7 @@ GEDCOM text by hand. Input is a YAML or JSON *authoring document*.
 
 ## Rules
 
-- Records link by handle (their `xref`); references are order-independent;
+- Records link by handle (their `xref`: A-Z, 0-9, _ only); references are order-independent;
   `I1` and `@I1@` are equivalent.
 - A surname goes between slashes: `John /Smith/`.
 - `FAMS`/`FAMC` back-pointers are DERIVED from `families` — never set them.

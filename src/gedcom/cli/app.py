@@ -20,6 +20,7 @@ from pathlib import Path
 from .. import __version__
 from ..validation import ValidationError, validate
 from ..writer import dump, dumps
+from ..xref import XrefError
 from .errors import LoadError
 from .loader import build_document
 from .reader import read_document
@@ -45,7 +46,7 @@ def main(argv: list[str] | None = None) -> int:
     except LoadError as error:
         _emit_error(use_json, error.raw, path=error.path.lstrip("."))
         return _EXIT_INPUT
-    except ValidationError as error:
+    except (ValidationError, XrefError) as error:
         _emit_error(use_json, str(error))
         return _EXIT_VALIDATION
 

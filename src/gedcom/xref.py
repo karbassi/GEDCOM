@@ -3,10 +3,13 @@
 The writer owns the document-local xref namespace. Ids are assigned
 deterministically by record order (so output is stable and diffable);
 records may pin a preferred id via ``xref_id``. Pointers are resolved by
-object identity. ``VOID`` is the deliberate null pointer.
+object identity. ``VOID`` is the deliberate null pointer. A pinned id must
+match ``[A-Z0-9_]+`` and must not be ``VOID`` (§1.3).
 """
 
 from __future__ import annotations
+
+import re
 
 from .model import (
     VOID,
@@ -22,7 +25,9 @@ from .model import (
     VoidPointer,
 )
 
-__all__ = ["VOID", "VoidPointer", "XrefError", "XrefTable", "build_xref_table"]
+__all__ = ["VOID", "VoidPointer", "XrefError", "XrefTable", "build_xref_table", "xref_id_error"]
+
+_XREF_ID_RE = re.compile(r"[A-Z0-9_]+")
 
 # Record class → xref id prefix. Extended as record types are added.
 _PREFIXES: list[tuple[type, str]] = [
@@ -37,7 +42,14 @@ _PREFIXES: list[tuple[type, str]] = [
 
 
 class XrefError(ValueError):
-    """Raised on duplicate or unresolvable cross-reference ids."""
+    """Raised on invalid, duplicate, or unresolvable cross-reference ids."""
+
+
+def xref_id_error(xref_id: str) -> str | None:
+    """Why ``xref_id`` may not identify a record, or ``None`` if it may."""
+    if _XREF_ID_RE.fullmatch(xref_id) and xref_id != "VOID":
+        return None
+    return f"invalid cross-reference id @{xref_id}@: use only A-Z, 0-9 and _ (VOID is reserved)"
 
 
 def _prefix_for(record: Record) -> str:
@@ -82,6 +94,9 @@ def build_xref_table(document: Document) -> XrefTable:
     table = XrefTable()
     for record in document.records:
         if record.xref_id is not None:
+            error = xref_id_error(record.xref_id)
+            if error is not None:
+                raise XrefError(error)
             table._register(record, f"@{record.xref_id}@")
 
     counters: dict[str, int] = {}

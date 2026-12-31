@@ -1,7 +1,7 @@
 """Document-level validation (ADR-0002).
 
 Cross-record rules that can only be checked once the object graph is
-complete: references resolve within the Document, xref ids are unique,
+complete: references resolve within the Document, xref ids are well-formed and unique,
 required substructures are present, forbidden record cycles are absent, and
 deprecated constructs are flagged. Value-level invariants are enforced
 earlier, at construction, by the value types themselves.
@@ -29,7 +29,7 @@ from .model import (
     VoidPointer,
 )
 from .serialize import serialize_document
-from .xref import XrefError, build_xref_table
+from .xref import XrefError, build_xref_table, xref_id_error
 
 
 class ValidationError(ValueError):
@@ -52,6 +52,9 @@ def _issues(document: Document) -> Iterator[Issue]:
     seen_overrides: set[str] = set()
     for record in document.records:
         if record.xref_id is not None:
+            error = xref_id_error(record.xref_id)
+            if error is not None:
+                yield Issue(error)
             key = f"@{record.xref_id}@"
             if key in seen_overrides:
                 yield Issue(f"duplicate cross-reference id {key}")
