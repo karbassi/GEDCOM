@@ -55,6 +55,7 @@ from .model import (
 from .parse import ParseError, read_path, read_text
 from .validation import ValidationError, validate
 from .writer import dump, dumps
+from .xref import XrefError
 
 __all__ = [
     "VOID",
@@ -103,6 +104,7 @@ __all__ = [
     "SourceRepositoryCitation",
     "Submitter",
     "ValidationError",
+    "XrefError",
     "__version__",
     "dump",
     "dump_gedzip",

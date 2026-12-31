@@ -20,7 +20,7 @@ gedcom build tree.yaml -o tree.gdz    # or a GEDZIP package (.gdz)
 gedcom build tree.yaml             # no -o: print GEDCOM to stdout
 ```
 
-`python -m gedcom` is equivalent to the `gedcom` command. Run `gedcom help` (or `gedcom help <command>`) for usage. Exit codes: `0` success, `1` validation failure, `2` usage/input error. `build` is strict by default; `--lenient` downgrades document-level rule violations to warnings and emits anyway.
+`python -m gedcom` is equivalent to the `gedcom` command. Run `gedcom help` (or `gedcom help <command>`) for usage. Exit codes: `0` success, `1` validation failure, `2` usage/input error. `build` is strict by default; `--lenient` downgrades document-level rule violations to warnings and emits anyway, except when a record's id is a duplicate or cannot be written (it is empty, `VOID`, or contains `@` or whitespace).
 
 ### Driving it from an AI agent
 
@@ -38,7 +38,7 @@ With `--json`, errors are structured too — `{"ok": false, "error": {"path": "i
 
 ### Authoring dialect
 
-The document is a mapping of top-level **record sections**, each a list of records. Records link to one another by **handle** — the record's `xref` — and references are order-independent (a family may name a child defined later in the file); a surrounding `@…@` is tolerated.
+The document is a mapping of top-level **record sections**, each a list of records. Records link to one another by **handle** — the record's `xref` — and references are order-independent (a family may name a child defined later in the file); a surrounding `@…@` is tolerated. A handle may use only `A-Z`, `0-9` and `_`, and may not be `VOID` (the GEDCOM 7 cross-reference rule).
 
 ```yaml
 header:

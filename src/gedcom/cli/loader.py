@@ -187,6 +187,7 @@ class _Builder:
                 record = self._create(record_type, node)
                 handle = _opt_text(node, "xref", "id")
                 if handle is not None:
+                    handle = handle.strip().strip("@")  # as _resolve does for references
                     record.xref_id = handle
                     if handle in self._by_handle:
                         raise LoadError(f"duplicate handle {handle!r}")

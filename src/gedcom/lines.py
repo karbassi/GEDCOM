@@ -62,6 +62,7 @@ def render_line(line: Line) -> list[str]:
     """Render one logical line into one or more physical line strings."""
     parts = [str(line.level)]
     if line.xref is not None:
+        _check_banned(line.xref)
         parts.append(line.xref)
     parts.append(line.tag)
     head = " ".join(parts)

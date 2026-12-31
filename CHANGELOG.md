@@ -17,4 +17,11 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 - GEDZIP (`.gdz`) packaging.
 - `gedcom` command-line tool that builds `.ged`/`.gdz` files from a YAML/JSON authoring document, with agent-friendly `guide`, `schema`, and `--json` surfaces.
 
+### Fixed
+
+- `gedcom validate` and the strict writer now reject record cross-reference ids outside `[A-Z0-9_]+` (for example lowercase `F6a`) and the reserved `VOID`, as GEDCOM 7 requires. Lenient mode warns and keeps the id, but refuses one that cannot be written (empty, `VOID`, or containing `@` or whitespace) with `XrefError`, now exported from `gedcom`.
+- A bad or duplicate id no longer hides a document's cardinality and payload issues.
+- `gedcom build` reports a missing media file, a forbidden control character, or an unwritable output path as an error instead of a traceback, and still shows the warnings when a lenient build fails.
+- A record's own `xref` may be written `@I1@`, as references already could.
+
 [Unreleased]: https://github.com/karbassi/GEDCOM/commits/main

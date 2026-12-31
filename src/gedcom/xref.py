@@ -3,10 +3,15 @@
 The writer owns the document-local xref namespace. Ids are assigned
 deterministically by record order (so output is stable and diffable);
 records may pin a preferred id via ``xref_id``. Pointers are resolved by
-object identity. ``VOID`` is the deliberate null pointer.
+object identity. ``VOID`` is the deliberate null pointer. A pinned id must
+match ``[A-Z0-9_]+`` and must not be ``VOID`` (§1.3); :func:`validate` reports
+any other. Pointers are never checked separately: each is written from the id
+of the record it targets.
 """
 
 from __future__ import annotations
+
+import re
 
 from .model import (
     VOID,
@@ -22,7 +27,11 @@ from .model import (
     VoidPointer,
 )
 
-__all__ = ["VOID", "VoidPointer", "XrefError", "XrefTable", "build_xref_table"]
+__all__ = ["VOID", "VoidPointer", "XrefError", "XrefTable", "build_xref_table", "xref_id_error"]
+
+_XREF_ID_RE = re.compile(r"[A-Z0-9_]+")
+# Any id that still makes one `@…@` token, the form the reader accepts.
+_WRITABLE_ID_RE = re.compile(r"[^@\s]+")
 
 # Record class → xref id prefix. Extended as record types are added.
 _PREFIXES: list[tuple[type, str]] = [
@@ -37,7 +46,19 @@ _PREFIXES: list[tuple[type, str]] = [
 
 
 class XrefError(ValueError):
-    """Raised on duplicate or unresolvable cross-reference ids."""
+    """Raised on invalid, duplicate, or unresolvable cross-reference ids."""
+
+
+def xref_id_error(xref_id: str) -> str | None:
+    """Why ``xref_id`` may not identify a record, or ``None`` if it may."""
+    if _XREF_ID_RE.fullmatch(xref_id) and xref_id != "VOID":
+        return None
+    wire = f"@{xref_id}@"
+    return f"invalid cross-reference id {wire!r}: use only A-Z, 0-9 and _ (VOID is reserved)"
+
+
+def _is_writable(xref_id: str) -> bool:
+    return xref_id != "VOID" and _WRITABLE_ID_RE.fullmatch(xref_id) is not None
 
 
 def _prefix_for(record: Record) -> str:
@@ -77,11 +98,19 @@ class XrefTable:
         return self.of(ref)
 
 
-def build_xref_table(document: Document) -> XrefTable:
-    """Assign ids to every record, honoring overrides and skipping collisions."""
+def build_xref_table(document: Document, *, pinned: bool = True) -> XrefTable:
+    """Assign ids to every record, honoring overrides and skipping collisions.
+
+    A pinned id outside ``[A-Z0-9_]+`` is kept, because rejecting it is
+    validation's job and lenient output keeps it. An id that would corrupt the
+    line, or read as the null pointer, raises :class:`XrefError`. With
+    ``pinned=False`` overrides are ignored and every id is minted.
+    """
     table = XrefTable()
     for record in document.records:
-        if record.xref_id is not None:
+        if pinned and record.xref_id is not None:
+            if not _is_writable(record.xref_id):
+                raise XrefError(xref_id_error(record.xref_id))
             table._register(record, f"@{record.xref_id}@")
 
     counters: dict[str, int] = {}
